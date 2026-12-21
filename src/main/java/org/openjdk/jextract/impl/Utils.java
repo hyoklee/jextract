@@ -270,7 +270,7 @@ class Utils {
     public static MethodType methodTypeFor(Type.Function type) {
         return MethodType.methodType(
                 carrierFor(type.returnType()),
-                type.argumentTypes().stream().map(Utils::carrierFor).toList()
+                type.argumentTypes().stream().<Class<?>>map(Utils::carrierFor).toList()
         );
     }
 }
