@@ -79,9 +79,26 @@ public final class Cursor extends ClangDisposable.Owned {
         return Index_h.clang_Cursor_isMacroFunctionLike(segment) != 0;
     }
 
+    /**
+     * Returns the name of this cursor, or an empty string if the entity it refers
+     * to has no name.
+     *
+     * Older libclang, such as the LLVM 13 that jextract is usually built against,
+     * returns an empty spelling for unnamed structs, unions and enums. Newer libclang
+     * (seen with LLVM 21) returns a description instead, such as
+     * {@code struct (unnamed at foo.h:12:5)} or {@code (anonymous struct at foo.h:12:5)}.
+     * The rest of jextract relies on unnamed declarations having an empty name, so
+     * such descriptions are mapped back to the empty string.
+     */
     public String spelling() {
         var spelling = Index_h.clang_getCursorSpelling(LibClang.STRING_ALLOCATOR, segment);
-        return LibClang.CXStrToString(spelling);
+        String name = LibClang.CXStrToString(spelling);
+        return isUnnamedDescription(name) ? "" : name;
+    }
+
+    // A C identifier cannot contain a parenthesis, so these never match a real name.
+    private static boolean isUnnamedDescription(String spelling) {
+        return spelling.contains("(unnamed") || spelling.contains("(anonymous");
     }
 
     public String USR() {
